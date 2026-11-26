@@ -1,4 +1,6 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Q
 from django.contrib.auth.models import User
 
 
@@ -41,7 +43,20 @@ class Department(models.Model):
         return self.name
 
 
+class EmployeeRole(models.TextChoices):
+    STAFF = "STAFF", "Staff"
+    PRODUCCION = "PRODUC", "Producción"
+
+
 class EmployeeQuerySet(models.QuerySet):
+    def staff(self):
+        """Empleados con rol staff (tienen cuenta de usuario vinculada)."""
+        return self.filter(role=EmployeeRole.STAFF)
+
+    def production(self):
+        """Empleados con rol producción (sin cuenta de usuario)."""
+        return self.filter(role=EmployeeRole.PRODUCCION)
+
     def with_consumption(self):
         """Anota la cantidad de productos distintos y el total consumido.
 
@@ -63,6 +78,12 @@ class EmployeeManager(models.Manager):
     def get_queryset(self):
         return EmployeeQuerySet(self.model, using=self._db)
 
+    def staff(self):
+        return self.get_queryset().staff()
+
+    def production(self):
+        return self.get_queryset().production()
+
     def with_consumption(self):
         return self.get_queryset().with_consumption()
 
@@ -75,6 +96,20 @@ class Employee(models.Model):
         on_delete=models.PROTECT,
         related_name="employees",
         verbose_name="Departamento"
+    )
+    role = models.CharField(
+        max_length=6,
+        choices=EmployeeRole.choices,
+        default=EmployeeRole.PRODUCCION,
+        verbose_name="Rol",
+    )
+    user = models.OneToOneField(
+        User,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="employee",
+        verbose_name="Cuenta de usuario (solo staff)",
     )
     is_active = models.BooleanField(default=True, verbose_name="Activo")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Creación")
@@ -127,6 +162,36 @@ class Employee(models.Model):
         verbose_name = "Empleado"
         verbose_name_plural = "Empleados"
         ordering = ["last_name", "first_name"]
+        constraints = [
+            # Coherencia rol ⇔ cuenta a nivel de base de datos: protege
+            # los caminos que bypassan clean() (bulk_create, update(),
+            # SQL crudo, loaddata). Ramas booleanas explícitas con
+            # isnull: en SQLite un NULL silencioso dejaría pasar el
+            # CHECK (lógica de tres valores).
+            models.CheckConstraint(
+                condition=(
+                    (Q(role=EmployeeRole.STAFF) & Q(user__isnull=False))
+                    | (~Q(role=EmployeeRole.STAFF) & Q(user__isnull=True))
+                ),
+                name="employee_role_staff_has_user",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.role == EmployeeRole.STAFF and not self.user:
+            raise ValidationError(
+                {"user": "Un empleado staff debe tener una cuenta de usuario vinculada"}
+            )
+        if self.role == EmployeeRole.PRODUCCION and self.user:
+            raise ValidationError(
+                {"user": "Un empleado de producción no puede tener cuenta de usuario"}
+            )
+        if self.user and not self.user.is_staff:
+            raise ValidationError(
+                {"user": "La cuenta vinculada debe pertenecer a un usuario staff"}
+            )
 
     def __str__(self):
         return f"{self.last_name}, {self.first_name} ({self.department.name})"
