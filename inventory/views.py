@@ -68,7 +68,7 @@ class MovementListView(ListView):
 
     def get_queryset(self):
         queryset = Movement.objects.select_related(
-            "product__unit", "employee", "project", "warehouse"
+            "product__unit", "employee", "project", "warehouse", "created_by"
         )
         form = MovementFilterForm(self.request.GET)
         if form.is_valid():
@@ -137,7 +137,30 @@ class MovementCreateView(StaffRequiredMixin, CreateView):
             # usan el mismo queryset.
             if Product.objects.active().filter(pk=product_id).exists():
                 initial["product"] = product_id
+        # Prefill del solicitante: el empleado vinculado al staff
+        # logueado. Es el caso común de entradas/ajustes propios y el
+        # punto de partida editable de una salida a nombre de otro.
+        # getattr devuelve None si no tiene ficha: el descriptor del
+        # OneToOne inverso lanza un AttributeError cuando no hay
+        # vínculo, no DoesNotExist.
+        employee = getattr(self.request.user, "employee", None)
+        if employee and employee.is_active:
+            initial["employee"] = employee
         return initial
+
+    def get(self, request, *args, **kwargs):
+        # Aviso solo al abrir el formulario (GET), no en el re-render
+        # de un POST inválido: los messages no se duplican al corregir
+        # errores. El formulario sigue operativo: puede registrar el
+        # movimiento a nombre de cualquier otro empleado.
+        employee = getattr(request.user, "employee", None)
+        if not (employee and employee.is_active):
+            messages.warning(
+                request,
+                "Tu usuario no tiene un empleado vinculado; configúralo "
+                "en el admin para poder registrarte como solicitante.",
+            )
+        return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
         try:

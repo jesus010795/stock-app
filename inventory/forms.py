@@ -61,7 +61,7 @@ class MovementForm(forms.ModelForm):
             "product": "Escriba al menos 2 caracteres y seleccione una opción de la lista",
             "movement_type": "Entrada, salida o ajuste de inventario",
             "adjustment_type": "Solo aplica para ajustes",
-            "employee": "Quién solicita o registra el movimiento",
+            "employee": "Empleado que solicita o usa el material (puede ser usted)",
             "project": "Para salidas solo se permiten proyectos en curso (aprobados)",
             "reason": "Obligatorio en salidas sin proyecto y en todo ajuste",
         }

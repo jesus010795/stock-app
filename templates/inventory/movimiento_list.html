@@ -71,6 +71,7 @@
                     <th>Producto</th>
                     <th>Tipo</th>
                     <th>Empleado</th>
+                    <th>Registrado por</th>
                     <th>Proyecto</th>
                     <th style="text-align:right;">Cantidad</th>
                     <th style="text-align:right;">Acciones</th>
@@ -103,6 +104,9 @@
                     </td>
                     <td class="cell-muted">
                         {% if movement.employee %}{{ movement.employee.full_name }}{% else %}Sin empleado{% endif %}
+                    </td>
+                    <td class="cell-muted">
+                        {% if movement.created_by %}{{ movement.created_by.username }}{% else %}—{% endif %}
                     </td>
                     <td class="cell-muted">
                         {% if movement.project %}{{ movement.project.name }}{% else %}—{% endif %}

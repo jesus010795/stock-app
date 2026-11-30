@@ -95,7 +95,7 @@
         </div>
         <div class="card-body tight">
             <div class="empty-sub">
-                Empleado: <strong>{% if movement.employee %}{{ movement.employee.full_name }}{% else %}Sin empleado{% endif %}</strong>
+                Solicitado por: <strong>{% if movement.employee %}{{ movement.employee.full_name }}{% else %}Sin empleado{% endif %}</strong>
             </div>
             <div class="empty-sub" style="margin-top:6px;">
                 {% if movement.employee %}
