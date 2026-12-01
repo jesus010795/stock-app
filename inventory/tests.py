@@ -11,7 +11,7 @@ from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.utils import timezone
 from django.urls import reverse
 
-from employees.models import Department, Employee
+from employees.models import Department, Employee, EmployeeRole
 from inventory.forms import MovementForm
 from inventory.models import AdjustmentType, Movement, MovementType
 from inventory.selectors import product_label, recent_activity, search_products
@@ -1380,3 +1380,170 @@ class MovementHistoryTest(MovementFormTestBase):
         response = self.client.get(reverse("inventory:detalle", args=[99999]))
 
         self.assertEqual(response.status_code, 404)
+
+
+class MovementSolicitantePrefillTest(MovementFormTestBase):
+    """Prefill del campo empleado (paso 3 de docs/rev03/01).
+
+    El staff logueado aparece como solicitante por defecto cuando tiene
+    ficha vinculada activa; sin ficha (o con ficha inactiva) el
+    formulario avisa y sigue operativo para registrar a nombre de otro.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.staff_with_employee = User.objects.create_user(
+            username="staff-ficha", password="test1234", is_staff=True
+        )
+        cls.staff_employee = Employee.objects.create(
+            first_name="Ficha",
+            last_name="Staff",
+            department=cls.department,
+            role=EmployeeRole.STAFF,
+            user=cls.staff_with_employee,
+            created_by=cls.user,
+        )
+        cls.staff_without_employee = User.objects.create_user(
+            username="staff-sin-ficha", password="test1234", is_staff=True
+        )
+        cls.staff_inactive_employee = User.objects.create_user(
+            username="staff-inactiva", password="test1234", is_staff=True
+        )
+        cls.inactive_staff_employee = Employee.objects.create(
+            first_name="Inactiva",
+            last_name="Staff",
+            department=cls.department,
+            is_active=False,
+            role=EmployeeRole.STAFF,
+            user=cls.staff_inactive_employee,
+            created_by=cls.user,
+        )
+
+    def test_get_prefills_own_active_employee(self):
+        self.client.force_login(self.staff_with_employee)
+        response = self.client.get(self.url())
+
+        self.assertContains(
+            response,
+            f'<input type="hidden" name="employee" value="{self.staff_employee.pk}"',
+        )
+        self.assertNotContains(response, "no tiene un empleado vinculado")
+
+    def test_get_does_not_prefill_inactive_employee_and_warns(self):
+        # Una ficha inactiva no pasa la validación del form: precargarla
+        # produciría un error confuso al guardar. Sin prefill + warning.
+        self.client.force_login(self.staff_inactive_employee)
+        response = self.client.get(self.url())
+
+        self.assertNotContains(
+            response,
+            f'name="employee" value="{self.inactive_staff_employee.pk}"',
+        )
+        self.assertContains(response, "Tu usuario no tiene un empleado vinculado")
+
+    def test_get_warns_staff_without_employee(self):
+        self.client.force_login(self.staff_without_employee)
+        response = self.client.get(self.url())
+
+        self.assertContains(response, "Tu usuario no tiene un empleado vinculado")
+        self.assertNotContains(
+            response, f'name="employee" value="{self.staff_employee.pk}"'
+        )
+
+    def test_staff_without_employee_can_register_for_someone_else(self):
+        self.client.force_login(self.staff_without_employee)
+        response = self.client.post(self.url(), self.form_data())
+
+        self.assertRedirects(response, reverse("inventory:historial"))
+        movement = Movement.objects.get(movement_type=MovementType.EXIT)
+        self.assertEqual(movement.created_by, self.staff_without_employee)
+        self.assertEqual(movement.employee, self.employee)
+
+    def test_staff_registers_movement_as_own_requester(self):
+        # Caso central del plan: el mismo staff es registrante
+        # (created_by) y solicitante (employee) de su propia entrada.
+        data = self.form_data(
+            movement_type=MovementType.ENTRY.value,
+            project="",
+            reason="Entrada propia del staff",
+            employee=self.staff_employee.pk,
+        )
+        self.client.force_login(self.staff_with_employee)
+        response = self.client.post(self.url(), data)
+
+        self.assertRedirects(response, reverse("inventory:historial"))
+        movement = Movement.objects.get(employee=self.staff_employee)
+        self.assertEqual(movement.created_by, self.staff_with_employee)
+
+
+class MovementHistoryRegistrantTest(MovementFormTestBase):
+    """Columna "Registrado por" del historial y etiquetas del detalle
+    (paso 3 de docs/rev03/01)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.registrant = User.objects.create_user(
+            username="registrante", password="test1234"
+        )
+        cls.movement_with_registrant = Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.ENTRY,
+            quantity=Decimal("7"),
+            reason="Entrada con registrante",
+            created_by=cls.registrant,
+        )
+
+    def test_history_shows_registrant_column_and_username(self):
+        response = self.client.get(reverse("inventory:historial"))
+
+        self.assertContains(response, "Registrado por")
+        self.assertContains(response, self.registrant.username)
+
+    def test_history_shows_dash_for_movements_without_registrant(self):
+        # Fila identificable: empleado único ("Sin Ficha"), con
+        # proyecto (la celda Proyecto no pinta guiones) y sin
+        # created_by → el único "—" de la fila es la celda del
+        # registrante.
+        sin_ficha = Employee.objects.create(
+            first_name="Sin",
+            last_name="Ficha",
+            department=self.department,
+            created_by=self.user,
+        )
+        # bulk_create: created_by es null=True pero blank=False, así
+        # que save() (full_clean) nunca escribe un movimiento sin
+        # registrante. El fallback "—" de la plantilla existe para las
+        # filas que bypassan Python (bulk_create/SQL crudo), y así se
+        # reproduce aquí.
+        Movement.objects.bulk_create(
+            [
+                Movement(
+                    product=self.product,
+                    employee=sin_ficha,
+                    movement_type=MovementType.ENTRY,
+                    quantity=Decimal("3"),
+                    project=self.project_created,
+                    reason="Entrada histórica sin usuario",
+                )
+            ]
+        )
+        response = self.client.get(reverse("inventory:historial"))
+        html = response.content.decode()
+
+        fila = html.split("Sin Ficha")[1][:400]
+        self.assertIn('<td class="cell-muted">\n                        —', fila)
+        self.assertNotIn(self.registrant.username, fila)
+        self.assertNotIn("Sistema", fila)
+
+    def test_detail_labels_solicitante_and_registrant(self):
+        response = self.client.get(
+            reverse("inventory:detalle", args=[self.movement_with_registrant.pk])
+        )
+
+        self.assertContains(response, "Solicitado por:")
+        self.assertContains(response, "Registrado por:")
+        self.assertContains(response, self.registrant.username)
+
