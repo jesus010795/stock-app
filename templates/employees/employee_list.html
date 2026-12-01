@@ -33,6 +33,7 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Departamento</th>
+                    <th>Rol</th>
                     <th>Estado</th>
                     <th class="text-center">Productos Consumidos</th>
                     <th class="text-right">Total Consumido</th>
@@ -52,6 +53,16 @@
                     </td>
                     <td>
                         <span class="badge badge-info">{{ employee.department.name }}</span>
+                    </td>
+                    <td>
+                        {% comment %} Producción es la norma y staff la
+                           excepción: el staff lleva el acento púrpura y
+                           producción queda discreto. {% endcomment %}
+                        {% if employee.role == "STAFF" %}
+                        <span class="badge badge-purple"><span class="badge-dot" style="background:var(--purple);"></span>Staff</span>
+                        {% else %}
+                        <span class="badge badge-neutral">Producción</span>
+                        {% endif %}
                     </td>
                     <td>
                         {% if employee.is_active %}
