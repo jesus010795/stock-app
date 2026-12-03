@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.urls import reverse
 
 from employees.models import Department, Employee
 from inventory.models import Movement, MovementType
@@ -204,3 +205,37 @@ class LowStockQuerySetTest(TestCase):
             ]
 
         self.assertIn("p", abbreviations)
+
+
+class ProductDetailViewTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        warehouse = Warehouse.objects.create(code="DET-1", name="Almacén de detalle")
+        category = Category.objects.create(name="Categoría de detalle")
+        unit = Unit.objects.create(name="Unidades de detalle", abbreviation="ud")
+        cls.product = Product.objects.create(
+            sku="DET-0001",
+            name="Producto de detalle",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+            description="Descripción de prueba del producto.",
+        )
+
+    def test_detail_renders_product_information_and_stock(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "products/product_detail.html")
+        self.assertEqual(response.context["product"], self.product)
+        self.assertEqual(response.context["product"].stock, Decimal("0"))
+        self.assertContains(response, self.product.name)
+        self.assertContains(response, self.product.sku)
+        self.assertContains(response, self.product.description)
+
+    def test_detail_returns_404_for_unknown_product(self):
+        response = self.client.get(reverse("products:product_detail", args=[99999]))
+
+        self.assertEqual(response.status_code, 404)

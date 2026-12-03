@@ -1,5 +1,5 @@
 from django.db.models import Q
-from django.views.generic import ListView
+from django.views.generic import DetailView, ListView
 from .models import Category, Product
 
 
@@ -26,3 +26,10 @@ class ProductListView(ListView):
         context["categories"] = Category.objects.active()
         context["search_query"] = self.request.GET.get("q", "").strip()
         return context
+
+
+class ProductDetailView(DetailView):
+    model = Product
+    template_name = "products/product_detail.html"
+    context_object_name = "product"
+    queryset = Product.objects.with_stock()

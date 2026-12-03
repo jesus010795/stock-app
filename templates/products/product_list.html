@@ -116,6 +116,12 @@
                     </td>
                     <td>
                         <div class="row-actions" style="justify-content:flex-end;">
+                            <a href="{% url 'products:product_detail' product.pk %}"
+                               class="action-btn"
+                               aria-label="Ver detalle del producto"
+                               title="Ver detalle del producto">
+                                <i class="fas fa-eye"></i>
+                            </a>
                             <a href="{% url 'inventory:nuevo' %}?producto={{ product.pk }}"
                                class="action-btn"
                                aria-label="Ajustar stock con movimiento"
