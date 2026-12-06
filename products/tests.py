@@ -7,7 +7,8 @@ from django.urls import reverse
 from employees.models import Department, Employee
 from inventory.models import AdjustmentType, Movement, MovementType
 from products.models import Category, Product, Unit
-from products.selectors import product_movement_totals
+from products.selectors import product_movement_totals, product_recent_movements
+from projects.models import Project, ProjectStatus
 from warehouses.models import Warehouse
 
 
@@ -208,7 +209,7 @@ class LowStockQuerySetTest(TestCase):
         self.assertIn("p", abbreviations)
 
 
-class ProductMovementTotalsSelectorTest(TestCase):
+class ProductMovementSelectorsTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(username="totals-tester", password="test1234")
@@ -236,7 +237,12 @@ class ProductMovementTotalsSelectorTest(TestCase):
             unit=unit,
             warehouse=warehouse,
         )
-        Movement.objects.create(
+        cls.project = Project.objects.create(
+            code="TOT-PRJ",
+            name="Proyecto de totales",
+            status=ProjectStatus.APPROVED,
+        )
+        cls.first_entry = Movement.objects.create(
             product=cls.product,
             employee=cls.employee,
             movement_type=MovementType.ENTRY,
@@ -244,7 +250,7 @@ class ProductMovementTotalsSelectorTest(TestCase):
             reason="Stock inicial",
             created_by=cls.user,
         )
-        Movement.objects.create(
+        cls.second_entry = Movement.objects.create(
             product=cls.product,
             employee=cls.employee,
             movement_type=MovementType.ENTRY,
@@ -252,15 +258,16 @@ class ProductMovementTotalsSelectorTest(TestCase):
             reason="Reposición",
             created_by=cls.user,
         )
-        Movement.objects.create(
+        cls.exit = Movement.objects.create(
             product=cls.product,
+            project=cls.project,
             employee=cls.employee,
             movement_type=MovementType.EXIT,
             quantity=Decimal("15"),
             reason="Consumo",
             created_by=cls.user,
         )
-        Movement.objects.create(
+        cls.adjustment_in = Movement.objects.create(
             product=cls.product,
             employee=cls.employee,
             movement_type=MovementType.ADJUSTMENT,
@@ -269,7 +276,7 @@ class ProductMovementTotalsSelectorTest(TestCase):
             reason="Corrección de aumento",
             created_by=cls.user,
         )
-        Movement.objects.create(
+        cls.adjustment_out = Movement.objects.create(
             product=cls.product,
             employee=cls.employee,
             movement_type=MovementType.ADJUSTMENT,
@@ -316,6 +323,58 @@ class ProductMovementTotalsSelectorTest(TestCase):
         self.assertEqual(
             expected_stock, Movement.get_stock_for_product(self.product)
         )
+
+    def test_product_recent_movements_respects_limit_and_order(self):
+        product = Product.objects.with_stock().get(pk=self.product.pk)
+
+        movements = product_recent_movements(product, limit=3)
+
+        self.assertEqual(
+            [movement.pk for movement in movements],
+            [self.adjustment_out.pk, self.adjustment_in.pk, self.exit.pk],
+        )
+
+    def test_product_recent_movements_calculates_stock_before_and_after(self):
+        product = Product.objects.with_stock().get(pk=self.product.pk)
+
+        movements = product_recent_movements(product)
+
+        self.assertEqual(
+            [movement.signed_quantity for movement in movements],
+            [
+                Decimal("-2"),
+                Decimal("5"),
+                Decimal("-15"),
+                Decimal("20"),
+                Decimal("30"),
+            ],
+        )
+        self.assertEqual(
+            [
+                (movement.stock_before, movement.stock_after)
+                for movement in movements
+            ],
+            [
+                (Decimal("40"), Decimal("38")),
+                (Decimal("35"), Decimal("40")),
+                (Decimal("50"), Decimal("35")),
+                (Decimal("30"), Decimal("50")),
+                (Decimal("0"), Decimal("30")),
+            ],
+        )
+
+    def test_product_recent_movements_preloads_projects(self):
+        product = Product.objects.with_stock().get(pk=self.product.pk)
+
+        with self.assertNumQueries(1):
+            movements = product_recent_movements(product)
+            project_codes = [
+                movement.project.code
+                for movement in movements
+                if movement.project_id
+            ]
+
+        self.assertEqual(project_codes, [self.project.code])
 
 
 class ProductDetailViewTest(TestCase):

@@ -33,3 +33,25 @@ def product_movement_totals(product):
         ),
         movement_count=Count("pk"),
     )
+
+
+def product_recent_movements(product, limit=10):
+    """Últimos movimientos de un producto con su efecto sobre el stock.
+
+    Requiere que `product.stock` haya sido anotado con `with_stock()`.
+    Los atributos `stock_before` y `stock_after` se calculan en memoria,
+    sin persistir snapshots ni ejecutar consultas adicionales por fila.
+    """
+    movements = list(
+        Movement.objects.for_product(product)
+        .select_related("project")
+        .order_by("-created_at", "-pk")[:limit]
+    )
+
+    stock_after = product.stock
+    for movement in movements:
+        movement.stock_after = stock_after
+        movement.stock_before = stock_after - movement.signed_quantity
+        stock_after = movement.stock_before
+
+    return movements
