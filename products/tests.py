@@ -5,8 +5,9 @@ from django.test import TestCase
 from django.urls import reverse
 
 from employees.models import Department, Employee
-from inventory.models import Movement, MovementType
+from inventory.models import AdjustmentType, Movement, MovementType
 from products.models import Category, Product, Unit
+from products.selectors import product_movement_totals
 from warehouses.models import Warehouse
 
 
@@ -205,6 +206,116 @@ class LowStockQuerySetTest(TestCase):
             ]
 
         self.assertIn("p", abbreviations)
+
+
+class ProductMovementTotalsSelectorTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(username="totals-tester", password="test1234")
+        warehouse = Warehouse.objects.create(code="TOT-1", name="Almacén de totales")
+        category = Category.objects.create(name="Categoría de totales")
+        unit = Unit.objects.create(name="Piezas de totales", abbreviation="pt")
+        department = Department.objects.create(name="Departamento de totales")
+        cls.employee = Employee.objects.create(
+            first_name="Totales",
+            last_name="Selector",
+            department=department,
+            created_by=cls.user,
+        )
+        cls.product = Product.objects.create(
+            sku="TOT-0001",
+            name="Producto con totales",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+        )
+        cls.empty_product = Product.objects.create(
+            sku="TOT-0002",
+            name="Producto sin movimientos",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+        )
+        Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.ENTRY,
+            quantity=Decimal("30"),
+            reason="Stock inicial",
+            created_by=cls.user,
+        )
+        Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.ENTRY,
+            quantity=Decimal("20"),
+            reason="Reposición",
+            created_by=cls.user,
+        )
+        Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.EXIT,
+            quantity=Decimal("15"),
+            reason="Consumo",
+            created_by=cls.user,
+        )
+        Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.ADJUSTMENT,
+            adjustment_type=AdjustmentType.IN,
+            quantity=Decimal("5"),
+            reason="Corrección de aumento",
+            created_by=cls.user,
+        )
+        Movement.objects.create(
+            product=cls.product,
+            employee=cls.employee,
+            movement_type=MovementType.ADJUSTMENT,
+            adjustment_type=AdjustmentType.OUT,
+            quantity=Decimal("2"),
+            reason="Corrección de disminución",
+            created_by=cls.user,
+        )
+
+    def test_product_movement_totals_returns_zero_without_movements(self):
+        self.assertEqual(
+            product_movement_totals(self.empty_product),
+            {
+                "total_entries": Decimal("0"),
+                "total_exits": Decimal("0"),
+                "net_adjustments": Decimal("0"),
+                "movement_count": 0,
+            },
+        )
+
+    def test_product_movement_totals_aggregates_all_types_in_one_query(self):
+        with self.assertNumQueries(1):
+            totals = product_movement_totals(self.product)
+
+        self.assertEqual(
+            totals,
+            {
+                "total_entries": Decimal("50"),
+                "total_exits": Decimal("15"),
+                "net_adjustments": Decimal("3"),
+                "movement_count": 5,
+            },
+        )
+
+    def test_product_movement_totals_reconciles_with_current_stock(self):
+        totals = product_movement_totals(self.product)
+        expected_stock = (
+            totals["total_entries"]
+            - totals["total_exits"]
+            + totals["net_adjustments"]
+        )
+
+        self.assertEqual(expected_stock, Decimal("38"))
+        self.assertEqual(
+            expected_stock, Movement.get_stock_for_product(self.product)
+        )
 
 
 class ProductDetailViewTest(TestCase):
