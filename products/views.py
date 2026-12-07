@@ -1,6 +1,7 @@
 from django.db.models import Q
 from django.views.generic import DetailView, ListView
 from .models import Category, Product
+from .selectors import product_detail_data
 
 
 class ProductListView(ListView):
@@ -33,3 +34,8 @@ class ProductDetailView(DetailView):
     template_name = "products/product_detail.html"
     context_object_name = "product"
     queryset = Product.objects.with_stock()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(product_detail_data(self.object, recent_limit=10))
+        return context

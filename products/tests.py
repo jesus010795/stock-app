@@ -9,6 +9,7 @@ from inventory.models import AdjustmentType, Movement, MovementType
 from products.models import Category, Product, Unit
 from products.selectors import (
     product_consumption_by_project,
+    product_detail_data,
     product_movement_totals,
     product_recent_movements,
 )
@@ -535,6 +536,54 @@ class ProductConsumptionSelectorTest(TestCase):
 
         self.assertEqual(len(rows), 2)
 
+    def test_product_detail_data_uses_three_queries_without_n_plus_one(self):
+        product = Product.objects.with_stock().get(pk=self.product.pk)
+
+        with self.assertNumQueries(3):
+            data = product_detail_data(product, recent_limit=6)
+            recent_project_codes = {
+                movement.project.code
+                for movement in data["recent_movements"]
+                if movement.project_id
+            }
+            consumption_rows = [
+                (project.code, project.consumed_quantity)
+                for project in data["project_consumption"]
+            ]
+
+        self.assertEqual(data["movement_totals"]["movement_count"], 8)
+        self.assertEqual(len(data["recent_movements"]), 6)
+        self.assertEqual(recent_project_codes, {"PRJ-001", "PRJ-002"})
+        self.assertEqual(
+            consumption_rows,
+            [("PRJ-002", Decimal("20")), ("PRJ-001", Decimal("10"))],
+        )
+        self.assertEqual(data["project_consumption_total"], Decimal("30"))
+
+    def test_product_detail_view_exposes_selector_context(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["movement_totals"],
+            {
+                "total_entries": Decimal("204"),
+                "total_exits": Decimal("35"),
+                "net_adjustments": Decimal("-2"),
+                "movement_count": 8,
+            },
+        )
+        self.assertEqual(len(response.context["recent_movements"]), 8)
+        self.assertEqual(
+            [project.pk for project in response.context["project_consumption"]],
+            [self.project.pk, self.finished_project.pk],
+        )
+        self.assertEqual(
+            response.context["project_consumption_total"], Decimal("30")
+        )
+
 
 class ProductDetailViewTest(TestCase):
     @classmethod
@@ -563,6 +612,24 @@ class ProductDetailViewTest(TestCase):
         self.assertContains(response, self.product.name)
         self.assertContains(response, self.product.sku)
         self.assertContains(response, self.product.description)
+
+    def test_detail_context_is_empty_without_movements(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+
+        self.assertEqual(
+            response.context["movement_totals"],
+            {
+                "total_entries": Decimal("0"),
+                "total_exits": Decimal("0"),
+                "net_adjustments": Decimal("0"),
+                "movement_count": 0,
+            },
+        )
+        self.assertEqual(response.context["recent_movements"], [])
+        self.assertEqual(response.context["project_consumption"], [])
+        self.assertEqual(response.context["project_consumption_total"], Decimal("0"))
 
     def test_detail_returns_404_for_unknown_product(self):
         response = self.client.get(reverse("products:product_detail", args=[99999]))
