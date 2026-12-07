@@ -584,20 +584,43 @@ class ProductConsumptionSelectorTest(TestCase):
             response.context["project_consumption_total"], Decimal("30")
         )
 
+    def test_product_detail_renders_movement_totals(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+
+        self.assertContains(response, "Resumen histórico")
+        self.assertContains(response, "Entradas acumuladas")
+        self.assertContains(response, "+204")
+        self.assertContains(response, "Salidas acumuladas")
+        self.assertContains(response, "-35")
+        self.assertContains(response, "Ajustes netos")
+        self.assertContains(response, "-2")
+
 
 class ProductDetailViewTest(TestCase):
     @classmethod
     def setUpTestData(cls):
-        warehouse = Warehouse.objects.create(code="DET-1", name="Almacén de detalle")
-        category = Category.objects.create(name="Categoría de detalle")
-        unit = Unit.objects.create(name="Unidades de detalle", abbreviation="ud")
+        cls.warehouse = Warehouse.objects.create(
+            code="DET-1", name="Almacén de detalle"
+        )
+        cls.category = Category.objects.create(name="Categoría de detalle")
+        cls.unit = Unit.objects.create(name="Unidades de detalle", abbreviation="ud")
         cls.product = Product.objects.create(
             sku="DET-0001",
             name="Producto de detalle",
-            category=category,
-            unit=unit,
-            warehouse=warehouse,
+            category=cls.category,
+            unit=cls.unit,
+            warehouse=cls.warehouse,
             description="Descripción de prueba del producto.",
+        )
+        cls.minimal_product = Product.objects.create(
+            sku="DET-0002",
+            name="Producto sin datos opcionales",
+            category=cls.category,
+            unit=cls.unit,
+            warehouse=None,
+            is_active=False,
         )
 
     def test_detail_renders_product_information_and_stock(self):
@@ -612,6 +635,25 @@ class ProductDetailViewTest(TestCase):
         self.assertContains(response, self.product.name)
         self.assertContains(response, self.product.sku)
         self.assertContains(response, self.product.description)
+        self.assertContains(response, self.category.name)
+        self.assertContains(response, self.unit.name)
+        self.assertContains(response, self.warehouse.name)
+        self.assertContains(response, "Existencias actuales")
+        self.assertContains(response, "No definido")
+        self.assertContains(response, "product-detail-stock-agotado")
+        self.assertContains(response, "Agotado")
+        self.assertContains(response, "Resumen histórico")
+
+    def test_detail_renders_optional_field_fallbacks_and_inactive_state(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.minimal_product.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Sin almacén")
+        self.assertContains(response, "Sin descripción")
+        self.assertContains(response, "Inactivo")
+        self.assertContains(response, "product-detail-stock-inactivo")
 
     def test_detail_context_is_empty_without_movements(self):
         response = self.client.get(
