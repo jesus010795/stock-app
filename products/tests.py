@@ -7,7 +7,11 @@ from django.urls import reverse
 from employees.models import Department, Employee
 from inventory.models import AdjustmentType, Movement, MovementType
 from products.models import Category, Product, Unit
-from products.selectors import product_movement_totals, product_recent_movements
+from products.selectors import (
+    product_consumption_by_project,
+    product_movement_totals,
+    product_recent_movements,
+)
 from projects.models import Project, ProjectStatus
 from warehouses.models import Warehouse
 
@@ -375,6 +379,161 @@ class ProductMovementSelectorsTest(TestCase):
             ]
 
         self.assertEqual(project_codes, [self.project.code])
+
+
+class ProductConsumptionSelectorTest(TestCase):
+    @classmethod
+    def create_movement(cls, product, movement_type, quantity, **kwargs):
+        kwargs.setdefault("reason", "Movimiento de prueba")
+        return Movement.objects.create(
+            product=product,
+            employee=cls.employee,
+            movement_type=movement_type,
+            quantity=quantity,
+            created_by=cls.user,
+            **kwargs,
+        )
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user(
+            username="consumption-tester", password="test1234"
+        )
+        warehouse = Warehouse.objects.create(code="CON-1", name="Almacén de consumo")
+        category = Category.objects.create(name="Categoría de consumo")
+        unit = Unit.objects.create(name="Piezas de consumo", abbreviation="pc")
+        department = Department.objects.create(name="Departamento de consumo")
+        cls.employee = Employee.objects.create(
+            first_name="Consumo",
+            last_name="Selector",
+            department=department,
+            created_by=cls.user,
+        )
+        cls.product = Product.objects.create(
+            sku="CON-0001",
+            name="Producto con consumo",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+        )
+        cls.other_product = Product.objects.create(
+            sku="CON-0002",
+            name="Otro producto",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+        )
+        cls.empty_product = Product.objects.create(
+            sku="CON-0003",
+            name="Producto sin consumo",
+            category=category,
+            unit=unit,
+            warehouse=warehouse,
+        )
+        cls.project = Project.objects.create(
+            code="PRJ-002",
+            name="Proyecto con mayor consumo",
+            status=ProjectStatus.APPROVED,
+        )
+        cls.finished_project = Project.objects.create(
+            code="PRJ-001",
+            name="Proyecto histórico",
+            status=ProjectStatus.APPROVED,
+        )
+
+        cls.create_movement(cls.product, MovementType.ENTRY, Decimal("200"))
+        cls.create_movement(
+            cls.product,
+            MovementType.EXIT,
+            Decimal("12"),
+            project=cls.project,
+        )
+        cls.create_movement(
+            cls.product,
+            MovementType.EXIT,
+            Decimal("8"),
+            project=cls.project,
+        )
+        cls.create_movement(
+            cls.product,
+            MovementType.EXIT,
+            Decimal("6"),
+            project=cls.finished_project,
+        )
+        cls.create_movement(
+            cls.product,
+            MovementType.EXIT,
+            Decimal("4"),
+            project=cls.finished_project,
+        )
+        cls.create_movement(cls.product, MovementType.EXIT, Decimal("5"))
+        cls.create_movement(
+            cls.product,
+            MovementType.ENTRY,
+            Decimal("4"),
+            project=cls.project,
+        )
+        cls.create_movement(
+            cls.product,
+            MovementType.ADJUSTMENT,
+            Decimal("2"),
+            adjustment_type=AdjustmentType.OUT,
+            project=cls.project,
+        )
+        cls.create_movement(cls.other_product, MovementType.ENTRY, Decimal("30"))
+        cls.create_movement(
+            cls.other_product,
+            MovementType.EXIT,
+            Decimal("25"),
+            project=cls.project,
+        )
+
+        cls.finished_project.status = ProjectStatus.FINISHED
+        cls.finished_project.save(update_fields=["status"])
+
+    def test_product_consumption_groups_orders_and_includes_history(self):
+        result = product_consumption_by_project(self.product)
+        projects = result["projects"]
+
+        self.assertEqual(
+            [project.pk for project in projects],
+            [self.project.pk, self.finished_project.pk],
+        )
+        self.assertEqual(
+            [project.consumed_quantity for project in projects],
+            [Decimal("20"), Decimal("10")],
+        )
+        self.assertEqual(result["total"], Decimal("30"))
+        self.assertEqual(projects[1].status, ProjectStatus.FINISHED)
+
+    def test_product_consumption_excludes_non_project_and_other_movements(self):
+        result = product_consumption_by_project(self.product)
+        totals = product_movement_totals(self.product)
+
+        self.assertEqual(totals["total_exits"], Decimal("35"))
+        self.assertEqual(result["total"], Decimal("30"))
+        self.assertEqual(len(result["projects"]), 2)
+
+    def test_product_consumption_returns_zero_without_consumption(self):
+        self.assertEqual(
+            product_consumption_by_project(self.empty_product),
+            {"projects": [], "total": Decimal("0")},
+        )
+
+    def test_product_consumption_uses_one_query_without_n_plus_one(self):
+        with self.assertNumQueries(1):
+            result = product_consumption_by_project(self.product)
+            rows = [
+                (
+                    project.pk,
+                    project.code,
+                    project.name,
+                    project.consumed_quantity,
+                )
+                for project in result["projects"]
+            ]
+
+        self.assertEqual(len(rows), 2)
 
 
 class ProductDetailViewTest(TestCase):
