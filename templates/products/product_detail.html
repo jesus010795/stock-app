@@ -129,5 +129,85 @@
             </article>
         </div>
     </section>
+
+    <section class="card product-detail-movements" aria-labelledby="recent-movements-title">
+        <div class="card-header">
+            <h2 id="recent-movements-title" class="card-header-title">
+                <i class="fas fa-history" aria-hidden="true"></i> Últimos movimientos
+            </h2>
+            <span class="cell-muted">
+                {{ recent_movements|length }}
+                {% if recent_movements|length == 1 %}registro reciente{% else %}registros recientes{% endif %}
+            </span>
+        </div>
+
+        {% if recent_movements %}
+        <div class="table-wrap product-detail-table-wrap"
+             tabindex="0"
+             role="region"
+             aria-label="Tabla de últimos movimientos de {{ product.name }}">
+            <table class="data-table product-detail-movements-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Proyecto</th>
+                        <th scope="col">Motivo</th>
+                        <th scope="col" class="product-detail-number">Stock anterior ({{ product.unit.abbreviation }})</th>
+                        <th scope="col" class="product-detail-number">Cantidad ({{ product.unit.abbreviation }})</th>
+                        <th scope="col" class="product-detail-number">Nuevo stock ({{ product.unit.abbreviation }})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in recent_movements %}
+                    <tr>
+                        <td class="cell-muted">{{ movement.created_at|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if movement.movement_type == "ENTRY" %}
+                            <span class="badge badge-success">Entrada</span>
+                            {% elif movement.movement_type == "EXIT" %}
+                            <span class="badge badge-danger">Salida</span>
+                            {% else %}
+                            <span class="badge badge-info">
+                                Ajuste{% if movement.adjustment_type %} · {{ movement.get_adjustment_type_display }}{% endif %}
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movement.project %}
+                            <a href="{% url 'projects:project_detail' movement.project.pk %}" class="product-detail-project-link">
+                                <div class="cell-primary">{{ movement.project.code }}</div>
+                                <div class="cell-muted">{{ movement.project.name }}</div>
+                            </a>
+                            {% else %}
+                            <span class="cell-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="cell-muted">
+                            {% if movement.reason %}{{ movement.reason }}{% else %}—{% endif %}
+                        </td>
+                        <td class="product-detail-number">{{ movement.stock_before|floatformat:"-2" }}</td>
+                        <td class="product-detail-number {% if movement.signed_quantity < 0 %}product-detail-negative{% else %}product-detail-positive{% endif %}">
+                            {% if movement.signed_quantity > 0 %}+{% endif %}{{ movement.signed_quantity|floatformat:"-2" }}
+                        </td>
+                        <td class="product-detail-number">{{ movement.stock_after|floatformat:"-2" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body product-detail-section-footer">
+            <a href="{% url 'inventory:historial' %}?q={{ product.sku|urlencode }}" class="card-link">
+                Ver todos los movimientos <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-exchange-alt" aria-hidden="true"></i>
+            <div class="empty-title">Sin movimientos</div>
+            <div class="empty-sub">Este producto aún no registra movimientos.</div>
+        </div>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}

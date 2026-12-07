@@ -597,6 +597,31 @@ class ProductConsumptionSelectorTest(TestCase):
         self.assertContains(response, "Ajustes netos")
         self.assertContains(response, "-2")
 
+    def test_product_detail_renders_recent_movements_and_history_link(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+        history_url = f"{reverse('inventory:historial')}?q={self.product.sku}"
+
+        self.assertContains(response, "Últimos movimientos")
+        self.assertContains(response, "registros recientes")
+        self.assertContains(response, "Stock anterior (pc)")
+        self.assertContains(response, "Nuevo stock (pc)")
+        self.assertContains(response, "Ajuste · Disminución")
+        self.assertContains(response, "Movimiento de prueba")
+        self.assertContains(response, "+4")
+        self.assertContains(response, "169")
+        self.assertContains(response, "167")
+        self.assertContains(
+            response,
+            f'href="{reverse("projects:project_detail", args=[self.project.pk])}"',
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("projects:project_detail", args=[self.finished_project.pk])}"',
+        )
+        self.assertContains(response, f'href="{history_url}"')
+
 
 class ProductDetailViewTest(TestCase):
     @classmethod
@@ -672,6 +697,8 @@ class ProductDetailViewTest(TestCase):
         self.assertEqual(response.context["recent_movements"], [])
         self.assertEqual(response.context["project_consumption"], [])
         self.assertEqual(response.context["project_consumption_total"], Decimal("0"))
+        self.assertContains(response, "Sin movimientos")
+        self.assertContains(response, "Este producto aún no registra movimientos.")
 
     def test_detail_returns_404_for_unknown_product(self):
         response = self.client.get(reverse("products:product_detail", args=[99999]))
