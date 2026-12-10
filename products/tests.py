@@ -622,6 +622,31 @@ class ProductConsumptionSelectorTest(TestCase):
         )
         self.assertContains(response, f'href="{history_url}"')
 
+    def test_product_detail_renders_project_consumption(self):
+        response = self.client.get(
+            reverse("products:product_detail", args=[self.product.pk])
+        )
+        projects = response.context["project_consumption"]
+        total = response.context["project_consumption_total"]
+
+        self.assertContains(response, "Consumo por proyecto")
+        self.assertContains(response, "Histórico")
+        self.assertContains(
+            response, 'class="product-detail-consumption-link"', count=2
+        )
+        self.assertContains(response, f'max="{str(total)}"', count=2)
+        for project in projects:
+            self.assertContains(response, project.code)
+            self.assertContains(response, project.name)
+            self.assertContains(
+                response, f'value="{str(project.consumed_quantity)}"'
+            )
+            self.assertContains(response, f"Consumo en {project.code}:")
+            self.assertContains(
+                response,
+                f'href="{reverse("projects:project_detail", args=[project.pk])}"',
+            )
+
 
 class ProductDetailViewTest(TestCase):
     @classmethod
@@ -699,6 +724,11 @@ class ProductDetailViewTest(TestCase):
         self.assertEqual(response.context["project_consumption_total"], Decimal("0"))
         self.assertContains(response, "Sin movimientos")
         self.assertContains(response, "Este producto aún no registra movimientos.")
+        self.assertContains(response, "Sin consumo por proyecto")
+        self.assertContains(
+            response, "Este producto aún no registra salidas asociadas a proyectos."
+        )
+        self.assertNotContains(response, "<progress")
 
     def test_detail_returns_404_for_unknown_product(self):
         response = self.client.get(reverse("products:product_detail", args=[99999]))
