@@ -803,6 +803,293 @@ table.data-table {
 }
 
 /* ===========================================================
+   PRODUCT DETAIL PAGE
+   =========================================================== */
+
+.product-detail-summary {
+    min-width: 0;
+    margin-bottom: 22px;
+}
+
+.product-detail-summary-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    gap: 28px;
+    align-items: start;
+}
+
+.product-detail-content { min-width: 0; }
+
+.product-detail-category {
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.product-detail-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.product-detail-heading h2 {
+    min-width: 0;
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.product-detail-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.product-detail-sku {
+    margin-top: 6px;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.product-detail { min-width: 0; }
+
+.product-detail-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px 32px;
+    margin: 24px 0;
+}
+
+.product-detail-fact { min-width: 0; }
+
+.product-detail-fact dt {
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.product-detail-fact dd {
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.product-detail-facts .product-detail-stock {
+    font-size: 30px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.product-detail-stock-normal { color: var(--success); }
+.product-detail-stock-bajo { color: var(--warning); }
+.product-detail-stock-agotado { color: var(--danger); }
+.product-detail-stock-inactivo { color: var(--text-muted); }
+
+.product-detail-stock small {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.product-detail-description {
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.product-detail-description h3 {
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.product-detail-description p {
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.product-detail-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-top: 14px;
+    color: var(--text-faint);
+    font-size: 11.5px;
+}
+
+.product-detail-dates > div { display: flex; gap: 6px; }
+.product-detail-dates dt { font-weight: 600; }
+.product-detail-dates dd { color: var(--text-faint); }
+
+.product-detail-image {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.product-detail-image i {
+    color: var(--purple);
+    font-size: 42px;
+}
+
+.product-detail-image span {
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+
+/* Resumen histórico */
+.product-detail-history { margin-bottom: 22px; }
+
+.product-detail-section-title {
+    margin-bottom: 16px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.product-detail-stats { gap: 16px; }
+
+.product-detail-stat .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.product-detail-stat h3 {
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.product-detail-stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.product-detail-stat-value small {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.product-detail-positive { color: var(--success); }
+.product-detail-negative { color: var(--danger); }
+.product-detail-neutral { color: var(--text); }
+
+/* Movimientos recientes */
+.product-detail-movements { margin-bottom: 22px; }
+
+.product-detail-movements .card-header,
+.product-detail-consumption .card-header { flex-wrap: wrap; }
+
+.product-detail-table-wrap:focus-visible {
+    outline: 2px solid var(--purple);
+    outline-offset: -2px;
+}
+
+.product-detail-movements-table {
+    min-width: 960px;
+    white-space: nowrap;
+}
+
+.product-detail-movements-table .product-detail-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.product-detail-project-link,
+.product-detail-consumption-link {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    max-width: 240px;
+}
+
+.product-detail-project-link .cell-muted {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-detail-consumption-link .cell-muted { overflow-wrap: anywhere; }
+
+.product-detail-project-link:hover .cell-primary,
+.product-detail-consumption-link:hover .cell-primary { color: var(--purple); }
+
+.product-detail-section-footer {
+    padding: 14px 22px;
+    border-top: 1px solid var(--border-soft);
+}
+
+/* Consumo por proyecto */
+.product-detail-consumption-row + .product-detail-consumption-row { margin-top: 18px; }
+
+.product-detail-consumption-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.product-detail-consumption-value {
+    color: var(--text);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.product-detail-consumption-value small {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.product-detail-consumption-progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    appearance: none;
+    background: var(--border-soft);
+    border: none;
+    border-radius: 100px;
+}
+
+.product-detail-consumption-progress::-webkit-progress-bar {
+    background: var(--border-soft);
+    border-radius: 100px;
+}
+
+.product-detail-consumption-progress::-webkit-progress-value {
+    background: var(--purple);
+    border-radius: 100px;
+}
+
+.product-detail-consumption-progress::-moz-progress-bar {
+    background: var(--purple);
+    border-radius: 100px;
+}
+
+/* ===========================================================
    EMPLOYEE LIST CARDS / TABLE
    =========================================================== */
 
