@@ -804,17 +804,40 @@ table.data-table {
 
 /* ===========================================================
    PRODUCT DETAIL PAGE
+   Estructura del mockup design/rev02/product-detail adaptada
+   a los tokens del design system (paleta morada de la app).
    =========================================================== */
 
-.product-detail-summary {
+.product-detail {
+    display: grid;
+    gap: 16px;
     min-width: 0;
-    margin-bottom: 22px;
 }
+
+/* Cabecera con botón de volver junto al título (mockup rev02) */
+.page-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.btn-back {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.btn-back i { font-size: 15px; }
+
+.product-detail-summary { min-width: 0; }
 
 .product-detail-summary-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 190px;
-    gap: 28px;
+    gap: 24px;
     align-items: start;
 }
 
@@ -826,15 +849,9 @@ table.data-table {
     font-size: 13px;
 }
 
-.product-detail-heading {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-}
-
-.product-detail-heading h2 {
+.product-detail-content h2 {
     min-width: 0;
+    margin: 4px 0;
     color: var(--text);
     font-size: 24px;
     font-weight: 700;
@@ -843,26 +860,25 @@ table.data-table {
     overflow-wrap: anywhere;
 }
 
-.product-detail-badges {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
 .product-detail-sku {
     margin-top: 6px;
     font-size: 12.5px;
     overflow-wrap: anywhere;
 }
 
-.product-detail { min-width: 0; }
+.product-detail-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
 
 .product-detail-facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     align-items: start;
-    gap: 20px 32px;
+    gap: 24px 48px;
     margin: 24px 0;
 }
 
@@ -953,8 +969,6 @@ table.data-table {
 }
 
 /* Resumen histórico */
-.product-detail-history { margin-bottom: 22px; }
-
 .product-detail-section-title {
     margin-bottom: 16px;
     color: var(--text);
@@ -967,12 +981,12 @@ table.data-table {
 .product-detail-stat .card-body {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
 }
 
-.product-detail-stat h3 {
+.product-detail-stat-label {
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -994,20 +1008,44 @@ table.data-table {
 .product-detail-neutral { color: var(--text); }
 
 /* Movimientos recientes */
-.product-detail-movements { margin-bottom: 22px; }
-
 .product-detail-movements .card-header,
 .product-detail-consumption .card-header { flex-wrap: wrap; }
+
+.product-detail-movements .card-header-title,
+.product-detail-consumption .card-header-title { font-size: 16px; }
 
 .product-detail-table-wrap:focus-visible {
     outline: 2px solid var(--purple);
     outline-offset: -2px;
 }
 
+/* Tabla del mockup: headers sin mayúsculas, con fondo y más compacta */
 .product-detail-movements-table {
     min-width: 960px;
     white-space: nowrap;
+    font-size: 13px;
 }
+
+.product-detail-movements-table thead th {
+    padding: 13px 12px;
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.product-detail-movements-table tbody td {
+    padding: 13px 12px;
+    font-size: 13px;
+}
+
+.product-detail-movements-table tbody tr:last-child td {
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.product-detail-movements-table .badge i { font-size: 10px; }
 
 .product-detail-movements-table .product-detail-number {
     text-align: right;
@@ -1035,19 +1073,19 @@ table.data-table {
 .product-detail-consumption-link:hover .cell-primary { color: var(--purple); }
 
 .product-detail-section-footer {
-    padding: 14px 22px;
+    padding: 16px 22px;
     border-top: 1px solid var(--border-soft);
 }
 
 /* Consumo por proyecto */
-.product-detail-consumption-row + .product-detail-consumption-row { margin-top: 18px; }
+.product-detail-consumption-row + .product-detail-consumption-row { margin-top: 16px; }
 
 .product-detail-consumption-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .product-detail-consumption-value {

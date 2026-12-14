@@ -35,32 +35,30 @@
 @media (max-width: 620px) {
     .profile-header { flex-direction: column; align-items: flex-start; }
     .profile-stats { width: 100%; justify-content: space-between; }
-    .product-detail-summary { margin-bottom: 18px; }
+    .product-detail { gap: 12px; }
+    .product-detail-page { align-items: stretch; }
+    .product-detail-page .header-actions { width: 100%; }
+    .product-detail-page .header-actions .btn { flex: 1; justify-content: center; }
     .product-detail-summary-body {
         grid-template-columns: minmax(0, 1fr);
-        gap: 18px;
-        padding: 18px;
+        gap: 16px;
+        padding: 16px;
     }
     .product-detail-image {
         grid-row: 1;
         justify-self: start;
         width: 140px;
     }
-    .product-detail-heading h2 { font-size: 22px; }
+    .product-detail-content h2 { font-size: 22px; }
     .product-detail-facts { gap: 16px; margin: 20px 0; }
     .product-detail-facts .product-detail-stock { font-size: 26px; }
     .product-detail-dates { flex-direction: column; gap: 6px; }
-    .product-detail-history,
-    .product-detail-movements { margin-bottom: 18px; }
-    .product-detail-stat .card-body { padding: 16px; }
-    .product-detail-stat-value { font-size: 24px; }
-    .product-detail-consumption-body { padding: 18px; }
+    .product-detail-stat .card-body { padding: 12px; }
+    .product-detail-stat-label { font-size: 12px; }
+    .product-detail-stat-value { font-size: 22px; }
+    .product-detail-consumption-body { padding: 16px; }
     .product-detail-consumption-meta { align-items: flex-start; gap: 10px; }
-    .product-detail-section-footer { padding: 14px 18px; }
-}
-
-@media (max-width: 360px) {
-    .product-detail-facts { grid-template-columns: 1fr; }
+    .product-detail-section-footer { padding: 14px 16px; }
 }
 
 /* Focus visibility */

@@ -9,15 +9,17 @@
 {% endblock %}
 
 {% block page_header %}
-<div class="page-header">
-    <div>
-        <h1>Detalle del producto</h1>
-        <p>Consulta la información, las existencias y la actividad del producto.</p>
+<div class="page-header product-detail-page">
+    <div class="page-heading">
+        <a href="{% url 'products:products_list' %}" class="btn btn-secondary btn-back" aria-label="Volver a productos">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        </a>
+        <div>
+            <h1>Detalle del producto</h1>
+            <p>Consulta la información, las existencias y la actividad del producto.</p>
+        </div>
     </div>
     <div class="header-actions">
-        <a href="{% url 'products:products_list' %}" class="btn btn-secondary">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al listado
-        </a>
         <a href="{% url 'inventory:nuevo' %}?producto={{ product.pk }}" class="btn btn-primary">
             <i class="fas fa-exchange-alt" aria-hidden="true"></i> Registrar movimiento
         </a>
@@ -30,25 +32,23 @@
     <section class="card product-detail-summary" aria-labelledby="product-summary-title">
         <div class="card-body product-detail-summary-body">
             <div class="product-detail-content">
-                <p class="product-detail-category text-muted">{{ product.category.name }}</p>
-                <div class="product-detail-heading">
-                    <h2 id="product-summary-title">{{ product.name }}</h2>
-                    <div class="product-detail-badges">
-                        {% if product.is_active %}
-                        <span class="badge badge-success">Activo</span>
-                        {% if product.stock_state == "agotado" %}
-                        <span class="badge badge-danger">Agotado</span>
-                        {% elif product.stock_state == "bajo" %}
-                        <span class="badge badge-warning">Stock bajo</span>
-                        {% else %}
-                        <span class="badge badge-success">Stock normal</span>
-                        {% endif %}
-                        {% else %}
-                        <span class="badge badge-neutral">Inactivo</span>
-                        {% endif %}
-                    </div>
-                </div>
+                <p class="product-detail-category text-muted">Categoría: {{ product.category.name }}</p>
+                <h2 id="product-summary-title">{{ product.name }}</h2>
                 <p class="product-detail-sku cell-mono">SKU: {{ product.sku }}</p>
+                <div class="product-detail-badges">
+                    {% if product.is_active %}
+                    <span class="badge badge-success">Activo</span>
+                    {% if product.stock_state == "agotado" %}
+                    <span class="badge badge-danger">Agotado</span>
+                    {% elif product.stock_state == "bajo" %}
+                    <span class="badge badge-warning">Stock bajo</span>
+                    {% else %}
+                    <span class="badge badge-success">Stock normal</span>
+                    {% endif %}
+                    {% else %}
+                    <span class="badge badge-neutral">Inactivo</span>
+                    {% endif %}
+                </div>
 
                 <dl class="product-detail-facts">
                     <div class="product-detail-fact">
@@ -106,26 +106,26 @@
         <div class="grid-3 product-detail-stats">
             <article class="card product-detail-stat">
                 <div class="card-body">
-                    <h3>Entradas acumuladas</h3>
-                    <p class="product-detail-stat-value product-detail-positive">
+                    <span class="product-detail-stat-label">Entradas acumuladas</span>
+                    <strong class="product-detail-stat-value product-detail-positive">
                         +{{ movement_totals.total_entries|floatformat:"-2" }} <small>{{ product.unit.abbreviation }}</small>
-                    </p>
+                    </strong>
                 </div>
             </article>
             <article class="card product-detail-stat">
                 <div class="card-body">
-                    <h3>Salidas acumuladas</h3>
-                    <p class="product-detail-stat-value product-detail-negative">
+                    <span class="product-detail-stat-label">Salidas acumuladas</span>
+                    <strong class="product-detail-stat-value product-detail-negative">
                         {% if movement_totals.total_exits > 0 %}-{% endif %}{{ movement_totals.total_exits|floatformat:"-2" }} <small>{{ product.unit.abbreviation }}</small>
-                    </p>
+                    </strong>
                 </div>
             </article>
             <article class="card product-detail-stat">
                 <div class="card-body">
-                    <h3>Ajustes netos</h3>
-                    <p class="product-detail-stat-value {% if movement_totals.net_adjustments > 0 %}product-detail-positive{% elif movement_totals.net_adjustments < 0 %}product-detail-negative{% else %}product-detail-neutral{% endif %}">
+                    <span class="product-detail-stat-label">Ajustes netos</span>
+                    <strong class="product-detail-stat-value {% if movement_totals.net_adjustments > 0 %}product-detail-positive{% elif movement_totals.net_adjustments < 0 %}product-detail-negative{% else %}product-detail-neutral{% endif %}">
                         {{ movement_totals.net_adjustments|floatformat:"-2" }} <small>{{ product.unit.abbreviation }}</small>
-                    </p>
+                    </strong>
                 </div>
             </article>
         </div>
@@ -165,11 +165,11 @@
                         <td class="cell-muted">{{ movement.created_at|date:"d/m/Y H:i" }}</td>
                         <td>
                             {% if movement.movement_type == "ENTRY" %}
-                            <span class="badge badge-success">Entrada</span>
+                            <span class="badge badge-success"><i class="fas fa-arrow-up" aria-hidden="true"></i> Entrada</span>
                             {% elif movement.movement_type == "EXIT" %}
-                            <span class="badge badge-danger">Salida</span>
+                            <span class="badge badge-danger"><i class="fas fa-arrow-down" aria-hidden="true"></i> Salida</span>
                             {% else %}
-                            <span class="badge badge-info">
+                            <span class="badge badge-warning">
                                 Ajuste{% if movement.adjustment_type %} · {{ movement.get_adjustment_type_display }}{% endif %}
                             </span>
                             {% endif %}
@@ -198,7 +198,7 @@
             </table>
         </div>
         <div class="card-body product-detail-section-footer">
-            <a href="{% url 'inventory:historial' %}?q={{ product.sku|urlencode }}" class="card-link">
+            <a href="{% url 'inventory:historial' %}?q={{ product.sku|urlencode }}" class="btn btn-secondary">
                 Ver todos los movimientos <i class="fas fa-arrow-right" aria-hidden="true"></i>
             </a>
         </div>
