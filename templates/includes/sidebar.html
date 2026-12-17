@@ -43,10 +43,10 @@
         </a>
 
         <div class="nav-label">Reportes</div>
-        <a href="#" class="nav-item">
+        {% comment %} <a href="#" class="nav-item">
             <i class="fas fa-file-alt"></i>
             <span>Inventario</span>
-        </a>
+        </a> {% endcomment %}
         <a href="{% url 'inventory:historial' %}"
            class="nav-item {% if request.resolver_match.namespace == 'inventory' and request.resolver_match.url_name == 'historial' %}active{% endif %}">
             <i class="fas fa-file-invoice"></i>

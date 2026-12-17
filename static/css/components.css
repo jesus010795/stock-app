@@ -882,7 +882,12 @@ table.data-table {
     margin: 24px 0;
 }
 
-.product-detail-fact { min-width: 0; }
+.product-detail-fact { 
+    min-width: 0; 
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 10px;
+}
 
 .product-detail-fact dt {
     margin-bottom: 4px;
